@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search API App</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            padding: 40px 0;
+        }
+
+        h1 {
+            color: white;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .subtitle {
+            color: rgba(255,255,255,0.9);
+            font-size: 1.1rem;
+        }
+
+        .search-box {
+            background: white;
+            border-radius: 50px;
+            padding: 8px;
+            display: flex;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        .search-input {
+            flex: 1;
+            border: none;
+            padding: 15px 25px;
+            font-size: 1.1rem;
+            outline: none;
+            border-radius: 50px;
+        }
+
+        .search-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .search-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .search-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .options {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .option-group {
+            background: rgba(255,255,255,0.2);
+            padding: 10px 15px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .option-group label {
+            color: white;
+            font-size: 0.9rem;
+        }
+
+        .option-group select {
+            padding: 8px 12px;
+            border-radius: 5px;
+            border: none;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+
+        .results {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .results-count {
+            color: #666;
+            font-size: 0.95rem;
+        }
+
+        .result-item {
+            padding: 20px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .result-item:last-child {
+            border-bottom: none;
+        }
+
+        .result-title {
+            font-size: 1.2rem;
+            margin-bottom: 8px;
+        }
+
+        .result-title a {
+            color: #1a0dab;
+            text-decoration: none;
+        }
+
+        .result-title a:hover {
+            text-decoration: underline;
+        }
+
+        .result-url {
+            color: #006621;
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+            word-break: break-all;
+        }
+
+        .result-snippet {
+            color: #545454;
+            line-height: 1.5;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fff5f5;
+            border: 1px solid #fc8181;
+            color: #c53030;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid #f0f0f0;
+        }
+
+        .page-btn {
+            padding: 10px 20px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .page-btn:hover:not(:disabled) {
+            background: #667eea;
+            color: white;
+        }
+
+        .page-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .api-status {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: white;
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+        }
+
+        .status-dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-ok { background: #48bb78; }
+        .status-error { background: #fc8181; }
+
+        @media (max-width: 600px) {
+            h1 { font-size: 1.8rem; }
+            .search-box { flex-direction: column; border-radius: 20px; }
+            .search-input { border-radius: 15px; }
+            .search-btn { border-radius: 15px; margin-top: 8px; }
+            .options { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Search API App</h1>
+            <p class="subtitle">Powered by SearchAPI.io</p>
+        </header>
+
+        <div class="search-box">
+            <input type="text" class="search-input" id="searchInput" placeholder="Enter your search query..." autofocus>
+            <button class="search-btn" id="searchBtn">Search</button>
+        </div>
+
+        <div class="options">
+            <div class="option-group">
+                <label for="engineSelect">Engine:</label>
+                <select id="engineSelect">
+                    <option value="google">Google</option>
+                    <option value="bing">Bing</option>
+                    <option value="duckduckgo">DuckDuckGo</option>
+                    <option value="youtube">YouTube</option>
+                    <option value="baidu">Baidu</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="results" id="results">
+            <div class="no-results">
+                <p>Enter a search query to get started</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="api-status" id="apiStatus">
+        <span class="status-dot"></span>
+        <span class="status-text">Checking API...</span>
+    </div>
+
+    <script>
+        let currentPage = 1;
+        let currentQuery = '';
+
+        const searchInput = document.getElementById('searchInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const engineSelect = document.getElementById('engineSelect');
+        const resultsContainer = document.getElementById('results');
+        const apiStatus = document.getElementById('apiStatus');
+
+        // Check API status on load
+        async function checkApiStatus() {
+            try {
+                const response = await fetch('/api/health');
+                const data = await response.json();
+                const statusDot = apiStatus.querySelector('.status-dot');
+                const statusText = apiStatus.querySelector('.status-text');
+
+                if (data.apiKeyConfigured) {
+                    statusDot.className = 'status-dot status-ok';
+                    statusText.textContent = 'API Ready';
+                } else {
+                    statusDot.className = 'status-dot status-error';
+                    statusText.textContent = 'API Key Missing';
+                }
+            } catch (error) {
+                const statusDot = apiStatus.querySelector('.status-dot');
+                const statusText = apiStatus.querySelector('.status-text');
+                statusDot.className = 'status-dot status-error';
+                statusText.textContent = 'Server Error';
+            }
+        }
+
+        // Perform search
+        async function search(query, page = 1) {
+            if (!query.trim()) return;
+
+            currentQuery = query;
+            currentPage = page;
+            const engine = engineSelect.value;
+
+            resultsContainer.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Searching...</p>
+                </div>
+            `;
+
+            searchBtn.disabled = true;
+
+            try {
+                const params = new URLSearchParams({ q: query, engine, page });
+                const response = await fetch(`/api/search?${params}`);
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Search failed');
+                }
+
+                displayResults(data);
+            } catch (error) {
+                resultsContainer.innerHTML = `
+                    <div class="error">
+                        <p><strong>Error:</strong> ${error.message}</p>
+                        <p style="margin-top: 10px; font-size: 0.9rem;">
+                            Make sure your SEARCHAPI_API_KEY is set in the .env file.
+                        </p>
+                    </div>
+                `;
+            } finally {
+                searchBtn.disabled = false;
+            }
+        }
+
+        // Display search results
+        function displayResults(data) {
+            const organicResults = data.organic_results || [];
+
+            if (organicResults.length === 0) {
+                resultsContainer.innerHTML = `
+                    <div class="no-results">
+                        <p>No results found for "${currentQuery}"</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = `
+                <div class="results-header">
+                    <h2>Search Results</h2>
+                    <span class="results-count">Page ${currentPage}</span>
+                </div>
+            `;
+
+            organicResults.forEach(result => {
+                html += `
+                    <div class="result-item">
+                        <div class="result-title">
+                            <a href="${result.link}" target="_blank" rel="noopener noreferrer">
+                                ${result.title || 'No title'}
+                            </a>
+                        </div>
+                        <div class="result-url">${result.displayed_link || result.link || ''}</div>
+                        <div class="result-snippet">${result.snippet || ''}</div>
+                    </div>
+                `;
+            });
+
+            html += `
+                <div class="pagination">
+                    <button class="page-btn" onclick="search('${currentQuery}', ${currentPage - 1})" ${currentPage <= 1 ? 'disabled' : ''}>
+                        Previous
+                    </button>
+                    <button class="page-btn" onclick="search('${currentQuery}', ${currentPage + 1})">
+                        Next
+                    </button>
+                </div>
+            `;
+
+            resultsContainer.innerHTML = html;
+        }
+
+        // Event listeners
+        searchBtn.addEventListener('click', () => search(searchInput.value));
+
+        searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                search(searchInput.value);
+            }
+        });
+
+        // Initialize
+        checkApiStatus();
+    </script>
+</body>
+</html>
