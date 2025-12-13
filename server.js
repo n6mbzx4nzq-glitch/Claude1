@@ -62,12 +62,12 @@ app.get('/api/health', (req, res) => {
     });
 });
 
-// Serve the frontend
-app.get('/', (req, res) => {
+// Serve the frontend - catch all routes to serve index.html
+app.get('*', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
     console.log(`Search API App running at http://localhost:${PORT}`);
     if (!SEARCH_API_KEY) {
         console.warn('Warning: SEARCHAPI_API_KEY not set. Please add it to your .env file.');
